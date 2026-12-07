@@ -593,9 +593,9 @@ PRODUCTS.forEach(p => $('products').appendChild(productCard(p)));
 
 /* ---------- tees ---------- */
 const SIZES = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
-const BIG = ['Black','White'];   // only these colors come in 4XL and 5XL
+const BIG = ['Black','White'];   // only these colors come in XS, 4XL and 5XL
 const UNAVAILABLE = ['Burgundy']; // tee colors shown but not orderable right now
-const sizesFor = color => BIG.includes(color) ? SIZES : SIZES.slice(0, SIZES.indexOf('3XL') + 1);
+const sizesFor = color => BIG.includes(color) ? SIZES : SIZES.slice(SIZES.indexOf('S'), SIZES.indexOf('3XL') + 1);
 function teeCard(t){
   const st = { size: 'M', qty: 1, color: t.colors.find(c => c[0] === t.start) || t.colors[0] };
   const el = document.createElement('article');
@@ -627,11 +627,11 @@ function teeCard(t){
   const sz = el.querySelector('.sizes');
   const paint = () => {
     const ok = sizesFor(st.color[0]);
-    if (!ok.includes(st.size)) st.size = ok[ok.length - 1];
+    if (!ok.includes(st.size)) st.size = SIZES.indexOf(st.size) < SIZES.indexOf(ok[0]) ? ok[0] : ok[ok.length - 1];
     sz.querySelectorAll('.opt').forEach(b => { b.hidden = !ok.includes(b.dataset.s); b.setAttribute('aria-pressed', b.dataset.s === st.size); });
     const hasBig = t.colors.some(c => BIG.includes(c[0]));
     const big = t.colors.filter(c => BIG.includes(c[0])).map(c => c[0]).join(' and ');
-    el.querySelector('[data-bignote]').textContent = hasBig ? (BIG.includes(st.color[0]) ? `${st.color[0]} comes up to 5XL.` : `Colors go up to 3XL. ${big} ${big.includes(' and ') ? 'go' : 'goes'} up to 5XL.`) : '';
+    el.querySelector('[data-bignote]').textContent = hasBig ? (BIG.includes(st.color[0]) ? `${st.color[0]} comes in XS to 5XL.` : `Colors come in S to 3XL. ${big} ${big.includes(' and ') ? 'come' : 'comes'} in XS to 5XL.`) : '';
     el.querySelector('[data-sname]').textContent = st.size;
     el.querySelector('[data-cname]').textContent = st.color[0];
     const shot = (SHOTS[t.id] || {})[st.color[0]];
