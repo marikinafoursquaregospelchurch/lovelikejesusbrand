@@ -136,6 +136,7 @@ dialog#nextDlg::backdrop{background:rgba(0,0,0,.7)}
 .sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .sw[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 2px var(--bg) inset}
 .sw.na{opacity:.4;cursor:not-allowed;overflow:hidden}
+.opt.na{opacity:.4;cursor:not-allowed;text-decoration:line-through}
 .sw.na::after{content:"";position:absolute;left:50%;top:-10%;width:2px;height:120%;background:var(--fg);transform:translateX(-50%) rotate(45deg)}
 .designs{display:flex;flex-wrap:wrap;gap:8px}
 .opt.th{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px}
@@ -592,10 +593,12 @@ PRODUCTS.forEach(p => $('products').appendChild(productCard(p)));
 /* ---------- tees ---------- */
 const SIZES = ['XS','S','M','L','XL','2XL','3XL','4XL','5XL'];
 const BIG = ['Black','White'];   // only these colors come in XS, 4XL and 5XL
-const UNAVAILABLE = ['Burgundy']; // tee colors shown but not orderable right now
+const UNAVAILABLE = []; // tee colors shown but not orderable right now
+const NA_SIZES = { 'Burgundy': ['L'] }; // color + size combinations not orderable right now
 const sizesFor = color => BIG.includes(color) ? SIZES : SIZES.slice(SIZES.indexOf('S'), SIZES.indexOf('3XL') + 1);
 function teeCard(t){
   const st = { size: 'M', qty: 1, color: t.colors.find(c => c[0] === t.start) || t.colors[0] };
+  const na = t.colors.filter(c => UNAVAILABLE.includes(c[0])).map(c => c[0]);
   const el = document.createElement('article');
   el.className = 'product';
   el.innerHTML = `
@@ -626,7 +629,10 @@ function teeCard(t){
   const paint = () => {
     const ok = sizesFor(st.color[0]);
     if (!ok.includes(st.size)) st.size = SIZES.indexOf(st.size) < SIZES.indexOf(ok[0]) ? ok[0] : ok[ok.length - 1];
-    sz.querySelectorAll('.opt').forEach(b => { b.hidden = !ok.includes(b.dataset.s); b.setAttribute('aria-pressed', b.dataset.s === st.size); });
+    const bad = NA_SIZES[st.color[0]] || [];
+    if (bad.includes(st.size)) { const i = ok.indexOf(st.size); st.size = ok.slice(0, i).reverse().concat(ok.slice(i + 1)).find(x => !bad.includes(x)) || st.size; }
+    sz.querySelectorAll('.opt').forEach(b => { const off = bad.includes(b.dataset.s); b.hidden = !ok.includes(b.dataset.s); b.disabled = off; b.classList.toggle('na', off); b.title = off ? `${st.color[0]} ${b.dataset.s} is not available` : ''; b.setAttribute('aria-pressed', b.dataset.s === st.size); });
+    el.querySelector('[data-na]').textContent = [na.length ? `${na.join(' and ')} is not available right now.` : '', bad.length ? `${st.color[0]} in size ${bad.join(' and ')} is not available right now.` : ''].filter(Boolean).join(' ');
     const hasBig = t.colors.some(c => BIG.includes(c[0]));
     const big = t.colors.filter(c => BIG.includes(c[0])).map(c => c[0]).join(' and ');
     el.querySelector('[data-bignote]').textContent = hasBig ? (BIG.includes(st.color[0]) ? `${st.color[0]} comes in XS to 5XL.` : `Colors come in S to 3XL. ${big} ${big.includes(' and ') ? 'come' : 'comes'} in XS to 5XL.`) : '';
@@ -650,7 +656,6 @@ function teeCard(t){
     } else b.onclick = () => { st.color = c; paint(); };
     sws.appendChild(b);
   });
-  const na = t.colors.filter(c => UNAVAILABLE.includes(c[0])).map(c => c[0]);
   el.querySelector('[data-na]').textContent = na.length ? `${na.join(' and ')} is not available right now.` : '';
   el.querySelector('[data-cat]').onclick = () => openCatalog(t);
   SIZES.forEach(s => {
@@ -662,6 +667,7 @@ function teeCard(t){
   el.querySelector('[data-dec]').onclick = () => { st.qty = Math.max(1, st.qty - 1); paint(); };
   el.querySelector('[data-inc]').onclick = () => { st.qty = Math.min(50, st.qty + 1); paint(); };
   el.querySelector('[data-add]').onclick = () => {
+    if ((NA_SIZES[st.color[0]] || []).includes(st.size) || UNAVAILABLE.includes(st.color[0])) return;
     addToCart({ product: t.id, color: st.color[0], hex: st.color[1], design: t.design, size: st.size }, st.qty);
     el.querySelector('[data-added]').textContent = `Added ${st.qty} × ${st.color[0]}, size ${st.size}`;
     st.qty = 1; paint();
