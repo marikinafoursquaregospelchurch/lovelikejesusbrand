@@ -96,6 +96,11 @@ dialog#nextDlg::backdrop{background:rgba(0,0,0,.7)}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
 .dlg-body{padding:12px;overflow:auto;max-height:calc(100vh - 100px)}
 .dlg-body img{width:100%;display:block;border-radius:6px}
+.sizetbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.sizetbl th,.sizetbl td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.sizetbl th:first-child,.sizetbl td:first-child{text-align:left;color:var(--muted);font-weight:400}
+.sizetbl thead th{color:var(--gold);font-weight:700}
+.sizewrap{overflow-x:auto}
 .payqr{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding-top:6px}
 .payqr img{width:220px;max-width:100%;background:#fff;border-radius:8px;padding:8px}
 .errbox{margin-top:12px;border:1px solid var(--danger);border-radius:8px;padding:12px 14px;color:var(--danger);font-size:14px}
@@ -455,6 +460,15 @@ footer .wrap{padding-block:24px;display:flex;justify-content:space-between;gap:1
   </div>
 </dialog>
 
+<dialog id="sizeDlg" aria-labelledby="sizeTitle">
+  <div class="dlg-head"><b id="sizeTitle">Tee size chart</b><button class="btn ghost" type="button" id="sizeClose">Close</button></div>
+  <div class="dlg-body">
+    <p class="note" style="margin:0 0 10px">Measured flat. Chest is armpit to armpit. Length is shoulder to hem.</p>
+    <div class="sizewrap"><table class="sizetbl" id="sizeTbl"></table></div>
+    <p class="note" style="margin:10px 0 0">Sizes may vary by 1 inch. Colors come in S to 3XL. Black and White come in XS to 5XL. Lay a tee you like flat and compare its chest width.</p>
+  </div>
+</dialog>
+
 <dialog id="catDlg" aria-labelledby="catTitle">
   <div class="dlg-head"><b id="catTitle"></b><button class="btn ghost" type="button" id="catClose">Close</button></div>
   <div class="dlg-body"><img id="catImg" alt=""></div>
@@ -618,6 +632,7 @@ function teeCard(t){
         <div class="label">Size <em data-sname></em></div>
         <div class="sizes" role="group" aria-label="${t.name} size" style="margin-top:8px"></div>
         <div class="note" data-bignote style="margin-top:6px"></div>
+        <button class="link" type="button" data-sizes style="margin-top:2px;padding-left:0">Size chart</button>
       </div>
       <div class="row">
         <div class="qty" aria-label="Quantity"><button type="button" data-dec aria-label="Fewer">−</button><output data-q>1</output><button type="button" data-inc aria-label="More">+</button></div>
@@ -658,6 +673,7 @@ function teeCard(t){
   });
   el.querySelector('[data-na]').textContent = na.length ? `${na.join(' and ')} is not available right now.` : '';
   el.querySelector('[data-cat]').onclick = () => openCatalog(t);
+  el.querySelector('[data-sizes]').onclick = openSizes;
   SIZES.forEach(s => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'opt'; b.dataset.s = s; b.textContent = s;
@@ -678,6 +694,19 @@ function teeCard(t){
 TEES.forEach(t => $('teeList').appendChild(teeCard(t)));
 
 /* color catalog viewer */
+const SIZE_CHART = { // inches, from the supplier's size guide
+  'Chest width':   [18, 19, 20.25, 21.5, 22.5, 24, 25, 26, 27],
+  'Body length':   [25, 26, 27, 28, 29, 30, 30, 32, 33],
+  'Sleeve length': [8.75, 9, 9.25, 9.5, 9.75, 10, 10.5, 11.5, 11.75],
+};
+function openSizes(){
+  const cm = v => (v * 2.54).toFixed(0);
+  const keys = Object.keys(SIZE_CHART);
+  $('sizeTbl').innerHTML = `<thead><tr><th>Size</th>${keys.map(k => `<th>${k.replace(' ', '<br>')}</th>`).join('')}</tr></thead><tbody>` +
+    SIZES.map((s, i) => `<tr><th style="color:var(--fg);font-weight:700">${s}</th>${keys.map(k => `<td>${SIZE_CHART[k][i]}&Prime; <small style="color:var(--muted)">${cm(SIZE_CHART[k][i])} cm</small></td>`).join('')}</tr>`).join('') + '</tbody>';
+  const d = $('sizeDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open','');
+}
+$('sizeClose').onclick = () => { const d = $('sizeDlg'); if (d.close) d.close(); else d.removeAttribute('open'); };
 function openCatalog(t){
   $('catTitle').textContent = `${t.name}: ${t.colors.length} colors`;
   $('catImg').src = t.catalog; $('catImg').alt = `${t.name} in all ${t.colors.length} colors`;
